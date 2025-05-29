@@ -40,6 +40,209 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
     super.dispose();
   }
 
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_startTime != null) {
+        final now = DateTime.now();
+        final difference = now.difference(_startTime!);
+        setState(() {
+          _elapsedTime = '${difference.inHours.toString().padLeft(2, '0')}:'
+              '${(difference.inMinutes % 60).toString().padLeft(2, '0')}:'
+              '${(difference.inSeconds % 60).toString().padLeft(2, '0')}';
+        });
+      }
+    });
+  }
+
+  void _startMatch() async {
+    final now = DateTime.now();
+    final updatedMatch = _match.copyWith(
+      startTime: now,
+      matchStarted: true,
+    );
+
+    await FirebaseFirestore.instance
+        .collection('matches')
+        .doc(_match.id)
+        .update(updatedMatch.toMap());
+
+    setState(() {
+      _match = updatedMatch;
+      _startTime = now;
+    });
+    _startTimer();
+  }
+
+  void _endQuarter() async {
+    if (_match.currentQuarter < 4) {
+      final updatedMatch = _match.copyWith(
+        currentQuarter: _match.currentQuarter + 1,
+        startTime: DateTime.now(),
+      );
+
+      await FirebaseFirestore.instance
+          .collection('matches')
+          .doc(_match.id)
+          .update(updatedMatch.toMap());
+
+      setState(() {
+        _match = updatedMatch;
+        _startTime = DateTime.now();
+      });
+    } else {
+      _endMatch();
+    }
+  }
+
+  void _endMatch() async {
+    final homeGoals = _match.home.actions.where((a) => a.action == 'goal').length;
+    final homeBehinds = _match.home.actions.where((a) => a.action == 'behind').length;
+    final awayGoals = _match.away.actions.where((a) => a.action == 'goal').length;
+    final awayBehinds = _match.away.actions.where((a) => a.action == 'behind').length;
+
+    final homeTotal = homeGoals * 6 + homeBehinds;
+    final awayTotal = awayGoals * 6 + awayBehinds;
+
+    final homeScore = '$homeGoals . $homeBehinds ($homeTotal)';
+    final awayScore = '$awayGoals . $awayBehinds ($awayTotal)';
+
+    final winner = homeTotal > awayTotal
+        ? _match.home.name
+        : awayTotal > homeTotal
+            ? _match.away.name
+            : 'Draw';
+
+    final updatedMatch = _match.copyWith(
+      status: 'Ended',
+      winner: winner,
+      homeScore: homeScore,
+      awayScore: awayScore,
+      matchStarted: false,
+    );
+
+    await FirebaseFirestore.instance
+        .collection('matches')
+        .doc(_match.id)
+        .update(updatedMatch.toMap());
+
+    _timer.cancel();
+    if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  void _recordAction(String actionType) async {
+    if (!_match.matchStarted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please start the match before recording actions')),
+      );
+      return;
+    }
+
+    final selectedPlayer = _getSelectedPlayer();
+    if (selectedPlayer == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a player to record the action')),
+      );
+      return;
+    }
+
+    if (selectedPlayer.injuryStatus) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${selectedPlayer.playerName} is injured, action cannot be recorded')),
+      );
+      return;
+    }
+
+    // Validate goal and behind actions
+    if (actionType == 'goal') {
+      if (_match.lastAction == null ||
+          _match.lastAction!.action != 'kick' ||
+          _match.lastAction!.positionNumber != selectedPlayer.positionNumber ||
+          _match.lastAction!.actionTeam != _selectedTeam) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Goal can only be recorded after a Kick with a same player in a same team!')),
+        );
+        return;
+      }
+    } else if (actionType == 'behind') {
+      if (_match.lastAction == null ||
+          !['kick', 'hand'].contains(_match.lastAction!.action) ||
+          _match.lastAction!.positionNumber != selectedPlayer.positionNumber ||
+          _match.lastAction!.actionTeam != _selectedTeam) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Behind can only be recorded after a Kick or a Handball with a same player in a same team!')),
+        );
+        return;
+      }
+    }
+
+    final now = DateTime.now();
+    final difference = now.difference(_startTime!);
+    final timeString =
+        '${(difference.inMinutes % 60).toString().padLeft(2, '0')}:${(difference.inSeconds % 60).toString().padLeft(2, '0')}';
+
+    final action = MatchAction(
+      action: actionType,
+      actionTeam: _selectedTeam!,
+      time: timeString,
+      playerName: selectedPlayer.playerName,
+      positionNumber: selectedPlayer.positionNumber,
+      actionQuarter: _match.currentQuarter,
+    );
+
+    final updatedHomeTeam = _selectedTeam == 'HOME'
+        ? Team(
+            name: _match.home.name,
+            actions: [..._match.home.actions, action],
+            players: _match.home.players,
+          )
+        : _match.home;
+
+    final updatedAwayTeam = _selectedTeam == 'AWAY'
+        ? Team(
+            name: _match.away.name,
+            actions: [..._match.away.actions, action],
+            players: _match.away.players,
+          )
+        : _match.away;
+
+    final homeGoals = updatedHomeTeam.actions.where((a) => a.action == 'goal').length;
+    final homeBehinds = updatedHomeTeam.actions.where((a) => a.action == 'behind').length;
+    final awayGoals = updatedAwayTeam.actions.where((a) => a.action == 'goal').length;
+    final awayBehinds = updatedAwayTeam.actions.where((a) => a.action == 'behind').length;
+
+    final homeTotal = homeGoals * 6 + homeBehinds;
+    final awayTotal = awayGoals * 6 + awayBehinds;
+
+    final homeScore = '$homeGoals . $homeBehinds ($homeTotal)';
+    final awayScore = '$awayGoals . $awayBehinds ($awayTotal)';
+
+    final updatedMatch = _match.copyWith(
+      home: updatedHomeTeam,
+      away: updatedAwayTeam,
+      homeScore: homeScore,
+      awayScore: awayScore,
+      lastAction: action,
+    );
+
+    await FirebaseFirestore.instance
+        .collection('matches')
+        .doc(_match.id)
+        .update(updatedMatch.toMap());
+
+    setState(() {
+      _match = updatedMatch;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content: Text('$actionType action for ${selectedPlayer.playerName} (${selectedPlayer.positionNumber}) recorded successfully!')),
+    );
+  }
+
   Player? _getSelectedPlayer() {
     if (_selectedTeam == 'HOME' && _selectedHomePlayerIndex != null) {
       return _match.home.players[_selectedHomePlayerIndex!];
@@ -197,19 +400,27 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    ElevatedButton(
-                      onPressed: _match.matchStarted ? _endQuarter : _startMatch,
-                      child: Text(_match.matchStarted ? 'END QUARTER' : 'START QUARTER'),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _match.matchStarted ? _endQuarter : _startMatch,
+                        child: Text(_match.matchStarted ? 'END QUARTER' : 'START QUARTER'),
+                      ),
                     ),
-                    ElevatedButton(
-                      onPressed: () {
-                        // TODO: Navigate to stats screen
-                      },
-                      child: const Text('VIEW STATS'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // TODO: Navigate to stats screen
+                        },
+                        child: const Text('VIEW STATS'),
+                      ),
                     ),
-                    ElevatedButton(
-                      onPressed: _endMatch,
-                      child: const Text('END MATCH'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _endMatch,
+                        child: const Text('END MATCH'),
+                      ),
                     ),
                   ],
                 ),
@@ -217,18 +428,22 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildActionButton('KICK', () => _recordAction('kick')),
-                    _buildActionButton('HAND', () => _recordAction('hand')),
-                    _buildActionButton('MARK', () => _recordAction('mark')),
+                    Expanded(child: _buildActionButton('KICK', () => _recordAction('kick'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildActionButton('HAND', () => _recordAction('hand'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildActionButton('MARK', () => _recordAction('mark'))),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildActionButton('TACKLE', () => _recordAction('tackle')),
-                    _buildActionButton('GOAL', () => _recordAction('goal')),
-                    _buildActionButton('BEHIND', () => _recordAction('behind')),
+                    Expanded(child: _buildActionButton('TACKLE', () => _recordAction('tackle'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildActionButton('GOAL', () => _recordAction('goal'))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _buildActionButton('BEHIND', () => _recordAction('behind'))),
                   ],
                 ),
               ],
@@ -241,17 +456,18 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
 
   Widget _buildActionButton(String label, VoidCallback onPressed) {
     return SizedBox(
-      width: MediaQuery.of(context).size.width * 0.3,
-      height: 80,
+      height: 48,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.blue,
           foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 20),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

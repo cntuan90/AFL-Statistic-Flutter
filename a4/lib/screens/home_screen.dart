@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/match_provider.dart';
 import '../models/match.dart';
 import 'add_match_screen.dart';
+import 'record_action_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -60,8 +61,14 @@ class HomeScreen extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
-                      // TODO: Navigate to match details screen
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => RecordActionScreen(match: match),
+                        ),
+                      );
                     },
+
                   ),
                 ),
               );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/match.dart';
 import '../models/player.dart';
+import 'edit_player_screen.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   final Match match;
@@ -189,7 +190,17 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
-              // TODO: Navigate to add/edit player screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EditPlayerScreen(
+                    match: _match,
+                    onPlayerUpdated: () {
+                      _loadMatchData();
+                    },
+                  ),
+                ),
+              );
             },
           ),
         ],
@@ -231,7 +242,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                             IconButton(
                               icon: const Icon(Icons.edit),
                               onPressed: () {
-                                // TODO: Navigate to edit player screen
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => EditPlayerScreen(
+                                      match: _match,
+                                      player: player,
+                                      isEditMode: true,
+                                      onPlayerUpdated: () {
+                                        _loadMatchData();
+                                      },
+                                    ),
+                                  ),
+                                );
                               },
                             ),
                             IconButton(
@@ -283,7 +306,19 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                             IconButton(
                               icon: const Icon(Icons.edit),
                               onPressed: () {
-                                // TODO: Navigate to edit player screen
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => EditPlayerScreen(
+                                      match: _match,
+                                      player: player,
+                                      isEditMode: true,
+                                      onPlayerUpdated: () {
+                                        _loadMatchData();
+                                      },
+                                    ),
+                                  ),
+                                );
                               },
                             ),
                             IconButton(

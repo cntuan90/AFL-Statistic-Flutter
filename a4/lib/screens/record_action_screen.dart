@@ -5,6 +5,7 @@ import '../models/match.dart';
 import '../providers/match_provider.dart';
 import 'dart:async';
 import '../models/player.dart';
+import 'team_management_screen.dart';
 
 class RecordActionScreen extends StatefulWidget {
   final Match match;
@@ -265,7 +266,19 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {
-              // TODO: Navigate to team management screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => TeamManagementScreen(
+                    match: _match,
+                    onMatchUpdated: (updatedMatch) {
+                      setState(() {
+                        _match = updatedMatch;
+                      });
+                    },
+                  ),
+                ),
+              );
             },
           ),
           IconButton(

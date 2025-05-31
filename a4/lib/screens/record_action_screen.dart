@@ -293,7 +293,7 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
         children: [
           // Match info section
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
                 Row(
@@ -302,6 +302,10 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                     Text(
                       _match.home.name,
                       style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Text(
+                      _match.currentQuarter <= 3 ? 'Q${_match.currentQuarter}' : 'Final',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(
                       _match.away.name,
@@ -320,6 +324,10 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                           ),
                     ),
                     Text(
+                      _elapsedTime,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Text(
                       _match.awayScore ?? '0 . 0 (0)',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             color: _getScoreColor(_match.awayScore, _match.homeScore),
@@ -327,18 +335,69 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                // const SizedBox(height: 8),
+                // Row(
+                //   mainAxisAlignment: MainAxisAlignment.center,
+                //   children: [
+                //     Text(
+                //       _match.currentQuarter <= 3 ? 'Q${_match.currentQuarter}' : 'Final',
+                //       style: Theme.of(context).textTheme.titleLarge,
+                //     ),
+                //     const SizedBox(width: 16),
+                //     Text(
+                //       _elapsedTime,
+                //       style: Theme.of(context).textTheme.titleLarge,
+                //     ),
+                //   ],
+                // ),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    Text(
-                      _match.currentQuarter <= 3 ? 'Q${_match.currentQuarter}' : 'Final',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _match.matchStarted ? _endQuarter : _startMatch,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16), // Optional: adjust height
+                        ),
+                        child: Center(
+                          child: Text(
+                            _match.matchStarted ? 'END QUARTER' : 'START QUARTER',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 16),
-                    Text(
-                      _elapsedTime,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // TODO: Navigate to stats screen
+                        },
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'VIEW STATS',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _endMatch,
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'END MATCH',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -407,37 +466,37 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
 
           // Action buttons section
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _match.matchStarted ? _endQuarter : _startMatch,
-                        child: Text(_match.matchStarted ? 'END QUARTER' : 'START QUARTER'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: Navigate to stats screen
-                        },
-                        child: const Text('VIEW STATS'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _endMatch,
-                        child: const Text('END MATCH'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                // Row(
+                //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                //   children: [
+                //     Expanded(
+                //       child: ElevatedButton(
+                //         onPressed: _match.matchStarted ? _endQuarter : _startMatch,
+                //         child: Text(_match.matchStarted ? 'END QUARTER' : 'START QUARTER'),
+                //       ),
+                //     ),
+                //     const SizedBox(width: 8),
+                //     Expanded(
+                //       child: ElevatedButton(
+                //         onPressed: () {
+                //           // TODO: Navigate to stats screen
+                //         },
+                //         child: const Text('VIEW STATS'),
+                //       ),
+                //     ),
+                //     const SizedBox(width: 8),
+                //     Expanded(
+                //       child: ElevatedButton(
+                //         onPressed: _endMatch,
+                //         child: const Text('END MATCH'),
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                // const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [

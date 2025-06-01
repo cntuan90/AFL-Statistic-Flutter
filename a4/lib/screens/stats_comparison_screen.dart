@@ -370,27 +370,70 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
     return '${score['goals']} . ${score['behinds']} (${score['total']})';
   }
 
-  List<MatchAction> _getFilteredActions(List<MatchAction> actions) {
+  Map<String, int> _calculateQuarterScore(List<MatchAction> actions, int quarter) {
+    // For quarter view, calculate cumulative scores up to the specified quarter
+    if (_isQuarterView) {
+      int goals = 0;
+      int behinds = 0;
+      
+      // Filter actions based on selected quarter
+      var filteredActions = actions;
+      if (_selectedQuarter != 'All') {
+        final selectedQuarter = _selectedQuarter == 'Final' ? 4 : int.parse(_selectedQuarter.substring(1));
+        filteredActions = actions.where((action) => action.actionQuarter <= selectedQuarter).toList();
+      }
+
+      // Calculate cumulative scores up to the current quarter being displayed
+      for (int q = 1; q <= quarter; q++) {
+        final quarterActions = filteredActions.where((action) => action.actionQuarter == q).toList();
+        goals += quarterActions.where((action) => action.action == 'goal').length;
+        behinds += quarterActions.where((action) => action.action == 'behind').length;
+      }
+      return {
+        'goals': goals,
+        'behinds': behinds,
+        'total': goals * 6 + behinds,
+      };
+    } else {
+      // For action view, filter by selected quarter if specified
+      final quarterActions = _selectedQuarter == 'All' 
+          ? actions 
+          : actions.where((action) => action.actionQuarter == quarter).toList();
+      final goals = quarterActions.where((action) => action.action == 'goal').length;
+      final behinds = quarterActions.where((action) => action.action == 'behind').length;
+      return {
+        'goals': goals,
+        'behinds': behinds,
+        'total': goals * 6 + behinds,
+      };
+    }
+  }
+
+  List<MatchAction> _getFilteredActions(List<MatchAction> actions, {bool isHomeTeam = true}) {
     var filteredActions = actions;
 
-    // Filter by quarter
+    // Filter by quarter if needed
     if (_selectedQuarter != 'All') {
       final quarter = _selectedQuarter == 'Final' ? 4 : int.parse(_selectedQuarter.substring(1));
-      filteredActions = filteredActions.where((action) => action.actionQuarter == quarter).toList();
+      if (_isQuarterView) {
+        // In quarter view, include all actions up to the selected quarter
+        filteredActions = filteredActions.where((action) => action.actionQuarter <= quarter).toList();
+      } else {
+        // In action view, only include actions from the selected quarter
+        filteredActions = filteredActions.where((action) => action.actionQuarter == quarter).toList();
+      }
     }
 
-    // Filter by selected players
+    // Filter by selected players if not whole team
     if (!_isWholeTeam) {
       if (_selectedHomePlayerIndex != null && _selectedAwayPlayerIndex != null) {
-        final homePlayer = widget.match.home.players[_selectedHomePlayerIndex!];
-        final awayPlayer = widget.match.away.players[_selectedAwayPlayerIndex!];
-        filteredActions = filteredActions.where((action) {
-          if (action.actionTeam == 'HOME') {
-            return action.positionNumber == homePlayer.positionNumber;
-          } else {
-            return action.positionNumber == awayPlayer.positionNumber;
-          }
-        }).toList();
+        final player = isHomeTeam 
+            ? widget.match.home.players[_selectedHomePlayerIndex!]
+            : widget.match.away.players[_selectedAwayPlayerIndex!];
+        // Filter actions for the specific player based on their position number and team
+        filteredActions = filteredActions.where((action) => 
+            action.positionNumber == player.positionNumber && 
+            action.actionTeam == (isHomeTeam ? 'HOME' : 'AWAY')).toList();
       }
     }
 
@@ -398,39 +441,55 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
   }
 
   int _calculateHomeDisposals() {
-    final actions = _getFilteredActions(widget.match.home.actions);
-    return actions.where((action) => action.action == 'kick' || action.action == 'hand').length;
+    final actions = _getFilteredActions(widget.match.home.actions, isHomeTeam: true);
+    return actions.where((action) => 
+        (action.action == 'kick' || action.action == 'hand') && 
+        action.actionTeam == 'HOME').length;
   }
 
   int _calculateAwayDisposals() {
-    final actions = _getFilteredActions(widget.match.away.actions);
-    return actions.where((action) => action.action == 'kick' || action.action == 'hand').length;
+    final actions = _getFilteredActions(widget.match.away.actions, isHomeTeam: false);
+    return actions.where((action) => 
+        (action.action == 'kick' || action.action == 'hand') && 
+        action.actionTeam == 'AWAY').length;
   }
 
   int _calculateHomeMarks() {
-    final actions = _getFilteredActions(widget.match.home.actions);
-    return actions.where((action) => action.action == 'mark').length;
+    final actions = _getFilteredActions(widget.match.home.actions, isHomeTeam: true);
+    return actions.where((action) => 
+        action.action == 'mark' && 
+        action.actionTeam == 'HOME').length;
   }
 
   int _calculateAwayMarks() {
-    final actions = _getFilteredActions(widget.match.away.actions);
-    return actions.where((action) => action.action == 'mark').length;
+    final actions = _getFilteredActions(widget.match.away.actions, isHomeTeam: false);
+    return actions.where((action) => 
+        action.action == 'mark' && 
+        action.actionTeam == 'AWAY').length;
   }
 
   int _calculateHomeTackles() {
-    final actions = _getFilteredActions(widget.match.home.actions);
-    return actions.where((action) => action.action == 'tackle').length;
+    final actions = _getFilteredActions(widget.match.home.actions, isHomeTeam: true);
+    return actions.where((action) => 
+        action.action == 'tackle' && 
+        action.actionTeam == 'HOME').length;
   }
 
   int _calculateAwayTackles() {
-    final actions = _getFilteredActions(widget.match.away.actions);
-    return actions.where((action) => action.action == 'tackle').length;
+    final actions = _getFilteredActions(widget.match.away.actions, isHomeTeam: false);
+    return actions.where((action) => 
+        action.action == 'tackle' && 
+        action.actionTeam == 'AWAY').length;
   }
 
   Map<String, int> _calculateHomeScore() {
-    final actions = _getFilteredActions(widget.match.home.actions);
-    final goals = actions.where((action) => action.action == 'goal').length;
-    final behinds = actions.where((action) => action.action == 'behind').length;
+    final actions = _getFilteredActions(widget.match.home.actions, isHomeTeam: true);
+    final goals = actions.where((action) => 
+        action.action == 'goal' && 
+        action.actionTeam == 'HOME').length;
+    final behinds = actions.where((action) => 
+        action.action == 'behind' && 
+        action.actionTeam == 'HOME').length;
     return {
       'goals': goals,
       'behinds': behinds,
@@ -439,20 +498,13 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
   }
 
   Map<String, int> _calculateAwayScore() {
-    final actions = _getFilteredActions(widget.match.away.actions);
-    final goals = actions.where((action) => action.action == 'goal').length;
-    final behinds = actions.where((action) => action.action == 'behind').length;
-    return {
-      'goals': goals,
-      'behinds': behinds,
-      'total': goals * 6 + behinds,
-    };
-  }
-
-  Map<String, int> _calculateQuarterScore(List<MatchAction> actions, int quarter) {
-    final quarterActions = actions.where((action) => action.actionQuarter == quarter).toList();
-    final goals = quarterActions.where((action) => action.action == 'goal').length;
-    final behinds = quarterActions.where((action) => action.action == 'behind').length;
+    final actions = _getFilteredActions(widget.match.away.actions, isHomeTeam: false);
+    final goals = actions.where((action) => 
+        action.action == 'goal' && 
+        action.actionTeam == 'AWAY').length;
+    final behinds = actions.where((action) => 
+        action.action == 'behind' && 
+        action.actionTeam == 'AWAY').length;
     return {
       'goals': goals,
       'behinds': behinds,

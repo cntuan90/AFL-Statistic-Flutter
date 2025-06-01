@@ -187,14 +187,14 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
               const SizedBox(height: 24),
               // Team Selection
               SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment<bool>(
                     value: true,
-                    label: Text('Home Team'),
+                    label: Text(widget.match.home.name),
                   ),
                   ButtonSegment<bool>(
                     value: false,
-                    label: Text('Away Team'),
+                    label: Text(widget.match.away.name),
                   ),
                 ],
                 selected: {_isHomeTeam},

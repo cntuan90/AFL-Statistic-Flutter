@@ -6,6 +6,7 @@ import '../providers/match_provider.dart';
 import 'dart:async';
 import '../models/player.dart';
 import 'team_management_screen.dart';
+import 'stats_comparison_screen.dart';
 
 class RecordActionScreen extends StatefulWidget {
   final Match match;
@@ -371,7 +372,12 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          // TODO: Navigate to stats screen
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => StatsComparisonScreen(match: _match),
+                            ),
+                          );
                         },
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),

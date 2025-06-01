@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/match.dart';
+import '../widgets/custom_toast.dart';
+import 'team_management_screen.dart';
 
 class AddMatchScreen extends StatefulWidget {
   const AddMatchScreen({super.key});
@@ -30,6 +32,43 @@ class _AddMatchScreenState extends State<AddMatchScreen> {
     try {
       final homeTeamName = _homeTeamController.text.trim();
       final awayTeamName = _awayTeamController.text.trim();
+
+      // Check if teams have the same name
+      if (homeTeamName.toLowerCase() == awayTeamName.toLowerCase()) {
+        CustomToast.show(
+          context,
+          'Home and away teams cannot have the same name',
+          isError: true,
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // Check if a match with these teams already exists
+      final existingMatches = await FirebaseFirestore.instance
+          .collection('matches')
+          .where('status', isNotEqualTo: 'Ended')
+          .get();
+
+      for (var doc in existingMatches.docs) {
+        final matchData = doc.data();
+        final existingHomeTeam = matchData['home']['name'] as String;
+        final existingAwayTeam = matchData['away']['name'] as String;
+
+        if ((existingHomeTeam.toLowerCase() == homeTeamName.toLowerCase() &&
+                existingAwayTeam.toLowerCase() == awayTeamName.toLowerCase()) ||
+            (existingHomeTeam.toLowerCase() == awayTeamName.toLowerCase() &&
+                existingAwayTeam.toLowerCase() == homeTeamName.toLowerCase())) {
+          CustomToast.show(
+            context,
+            'A match between these teams already exists',
+            isError: true,
+          );
+          setState(() => _isLoading = false);
+          return;
+        }
+      }
+
       final matchId = DateTime.now().millisecondsSinceEpoch.toString();
       final currentDate = DateTime.now();
 
@@ -39,10 +78,12 @@ class _AddMatchScreenState extends State<AddMatchScreen> {
         'home': {
           'name': homeTeamName,
           'actions': [],
+          'players': [],
         },
         'away': {
           'name': awayTeamName,
           'actions': [],
+          'players': [],
         },
         'status': 'New',
         'date': Timestamp.fromDate(currentDate),
@@ -55,15 +96,36 @@ class _AddMatchScreenState extends State<AddMatchScreen> {
           .set(matchData);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Match added successfully')),
+        CustomToast.show(context, 'Match created successfully');
+        
+        // Create match object for navigation
+        final match = Match(
+          id: matchId,
+          home: Team(name: homeTeamName, actions: [], players: []),
+          away: Team(name: awayTeamName, actions: [], players: []),
+          status: 'New',
+          date: currentDate,
         );
-        Navigator.pop(context);
+
+        // Navigate to team management screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => TeamManagementScreen(
+              match: match,
+              onMatchUpdated: (updatedMatch) {
+                // Handle match update if needed
+              },
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding match: $e')),
+        CustomToast.show(
+          context,
+          'Error creating match: $e',
+          isError: true,
         );
       }
     } finally {

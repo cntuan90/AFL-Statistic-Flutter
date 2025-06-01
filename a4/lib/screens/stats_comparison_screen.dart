@@ -70,7 +70,6 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
               //     ),
               //   ),
               // ),
-              const SizedBox(height: 8),
 
               // Quarter selector
               SegmentedButton<String>(
@@ -224,7 +223,7 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                               ),
                             ),
                             SizedBox(
-                              height: 200,
+                              height: 320,
                               child: ListView.builder(
                                 itemCount: widget.match.home.players.length,
                                 itemBuilder: (context, index) {
@@ -269,7 +268,7 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                               ),
                             ),
                             SizedBox(
-                              height: 200,
+                              height: 320,
                               child: ListView.builder(
                                 itemCount: widget.match.away.players.length,
                                 itemBuilder: (context, index) {
@@ -312,6 +311,55 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
   }
 
   Widget _buildStatRow(String label, dynamic homeValue, dynamic awayValue) {
+    // For quarter view in player comparison mode, ensure we're comparing the same quarter
+    if (_isQuarterView && !_isWholeTeam) {
+      final homeTotal = homeValue is String ? 
+          int.parse(homeValue.split('(')[1].split(')')[0]) : 
+          (homeValue as Map<String, int>)['total'] ?? 0;
+      final awayTotal = awayValue is String ? 
+          int.parse(awayValue.split('(')[1].split(')')[0]) : 
+          (awayValue as Map<String, int>)['total'] ?? 0;
+      
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                homeValue.toString(),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: homeTotal > awayTotal ? Colors.green : 
+                         homeTotal < awayTotal ? Colors.red : Colors.black,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text(
+                label,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                awayValue.toString(),
+                textAlign: TextAlign.left,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: awayTotal > homeTotal ? Colors.green : 
+                         awayTotal < homeTotal ? Colors.red : Colors.black,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Default comparison for other cases
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -376,11 +424,23 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
       int goals = 0;
       int behinds = 0;
       
-      // Filter actions based on selected quarter
+      // Filter actions based on selected quarter and player if needed
       var filteredActions = actions;
       if (_selectedQuarter != 'All') {
         final selectedQuarter = _selectedQuarter == 'Final' ? 4 : int.parse(_selectedQuarter.substring(1));
         filteredActions = actions.where((action) => action.actionQuarter <= selectedQuarter).toList();
+      }
+
+      // If comparing individual players, filter actions for the specific player
+      if (!_isWholeTeam) {
+        if (_selectedHomePlayerIndex != null && _selectedAwayPlayerIndex != null) {
+          final player = actions.first.actionTeam == 'HOME' 
+              ? widget.match.home.players[_selectedHomePlayerIndex!]
+              : widget.match.away.players[_selectedAwayPlayerIndex!];
+          filteredActions = filteredActions.where((action) => 
+              action.positionNumber == player.positionNumber && 
+              action.actionTeam == (actions.first.actionTeam == 'HOME' ? 'HOME' : 'AWAY')).toList();
+        }
       }
 
       // Calculate cumulative scores up to the current quarter being displayed

@@ -4,6 +4,7 @@ import '../providers/match_provider.dart';
 import '../models/match.dart';
 import 'add_match_screen.dart';
 import 'record_action_screen.dart';
+import 'history_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -13,6 +14,15 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('AFL Matches'),
+        leading: IconButton(
+          icon: const Icon(Icons.history),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const HistoryScreen()),
+            );
+          },
+        ),
       ),
       body: Consumer<MatchProvider>(
         builder: (context, matchProvider, child) {

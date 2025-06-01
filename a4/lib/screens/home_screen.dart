@@ -46,16 +46,13 @@ class HomeScreen extends StatelessWidget {
               final match = matches[index];
               return Dismissible(
                 key: Key(match.id),
-                direction: DismissDirection.endToStart,
+                direction: DismissDirection.none, 
                 background: Container(
                   color: Colors.red,
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: const Icon(Icons.delete, color: Colors.white),
                 ),
-                onDismissed: (direction) {
-                  // TODO: Implement match deletion
-                },
                 child: Card(
                   margin:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

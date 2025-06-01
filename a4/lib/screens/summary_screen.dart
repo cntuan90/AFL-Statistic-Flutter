@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/match.dart';
+import '../models/player.dart';
 import '../providers/match_provider.dart';
 
 class SummaryScreen extends StatefulWidget {

@@ -34,46 +34,47 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Match info card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            widget.match.home.name,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          Text(
-                            widget.match.away.name,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            widget.match.homeScore ?? '0 . 0 (0)',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(
-                            widget.match.awayScore ?? '0 . 0 (0)',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
+              // Card(
+              //   child: Padding(
+              //     padding: const EdgeInsets.all(16.0),
+              //     child: Column(
+              //       children: [
+              //         Row(
+              //           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              //           children: [
+              //             Text(
+              //               widget.match.home.name,
+              //               style: Theme.of(context).textTheme.titleLarge,
+              //             ),
+              //             Text(
+              //               widget.match.away.name,
+              //               style: Theme.of(context).textTheme.titleLarge,
+              //             ),
+              //           ],
+              //         ),
+              //         const SizedBox(height: 8),
+              //         Row(
+              //           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              //           children: [
+              //             Text(
+              //               widget.match.homeScore ?? '0 . 0 (0)',
+              //               style: Theme.of(context).textTheme.titleMedium,
+              //             ),
+              //             Text(
+              //               widget.match.awayScore ?? '0 . 0 (0)',
+              //               style: Theme.of(context).textTheme.titleMedium,
+              //             ),
+              //           ],
+              //         ),
+              //       ],
+              //     ),
+              //   ),
+              // ),
+              const SizedBox(height: 8),
 
               // Quarter selector
               SegmentedButton<String>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment<String>(value: 'All', label: Text('All')),
                   ButtonSegment<String>(value: 'Q1', label: Text('Q1')),
@@ -87,8 +88,25 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                     _selectedQuarter = newSelection.first;
                   });
                 },
+                // style: ButtonStyle(
+                //   backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                //     if (states.contains(MaterialState.selected)) {
+                //       return Theme.of(context).colorScheme.primary.withOpacity(0.1);
+                //     }
+                //     return Colors.transparent;
+                //   }),
+                //   side: MaterialStateProperty.all(
+                //     BorderSide(color: Theme.of(context).colorScheme.primary),
+                //   ),
+                //   foregroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                //     if (states.contains(MaterialState.selected)) {
+                //       return Theme.of(context).colorScheme.primary;
+                //     }
+                //     return Colors.black;
+                //   }),
+                // ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
               // View type switches
               Row(
@@ -126,42 +144,68 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
               // Stats comparison card
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(12.0),
                   child: Column(
-                    children: [
-                      _buildStatRow(
-                        'Disposals',
-                        _calculateHomeDisposals(),
-                        _calculateAwayDisposals(),
-                      ),
-                      const Divider(),
-                      _buildStatRow(
-                        'Marks',
-                        _calculateHomeMarks(),
-                        _calculateAwayMarks(),
-                      ),
-                      const Divider(),
-                      _buildStatRow(
-                        'Tackles',
-                        _calculateHomeTackles(),
-                        _calculateAwayTackles(),
-                      ),
-                      const Divider(),
-                      _buildStatRow(
-                        'Score',
-                        _formatScore(_calculateHomeScore()),
-                        _formatScore(_calculateAwayScore()),
-                      ),
-                    ],
+                    children: _isQuarterView
+                        ? [
+                            _buildStatRow(
+                              'Q1',
+                              _formatScore(_calculateQuarterScore(widget.match.home.actions, 1)),
+                              _formatScore(_calculateQuarterScore(widget.match.away.actions, 1)),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Q2',
+                              _formatScore(_calculateQuarterScore(widget.match.home.actions, 2)),
+                              _formatScore(_calculateQuarterScore(widget.match.away.actions, 2)),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Q3',
+                              _formatScore(_calculateQuarterScore(widget.match.home.actions, 3)),
+                              _formatScore(_calculateQuarterScore(widget.match.away.actions, 3)),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Final',
+                              _formatScore(_calculateQuarterScore(widget.match.home.actions, 4)),
+                              _formatScore(_calculateQuarterScore(widget.match.away.actions, 4)),
+                            ),
+                          ]
+                        : [
+                            _buildStatRow(
+                              'Disposals',
+                              _calculateHomeDisposals(),
+                              _calculateAwayDisposals(),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Marks',
+                              _calculateHomeMarks(),
+                              _calculateAwayMarks(),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Tackles',
+                              _calculateHomeTackles(),
+                              _calculateAwayTackles(),
+                            ),
+                            const Divider(),
+                            _buildStatRow(
+                              'Score',
+                              _formatScore(_calculateHomeScore()),
+                              _formatScore(_calculateAwayScore()),
+                            ),
+                          ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
               // Player selection tables
               if (!_isWholeTeam) ...[
@@ -180,13 +224,14 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                               ),
                             ),
                             SizedBox(
-                              height: 300,
+                              height: 200,
                               child: ListView.builder(
                                 itemCount: widget.match.home.players.length,
                                 itemBuilder: (context, index) {
                                   final player = widget.match.home.players[index];
                                   final isSelected = _selectedHomePlayerIndex == index;
                                   return ListTile(
+                                    dense: true,
                                     title: Text(
                                       '${player.playerName} (${player.positionNumber})',
                                       style: TextStyle(
@@ -211,7 +256,7 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Card(
                         child: Column(
@@ -224,13 +269,14 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                               ),
                             ),
                             SizedBox(
-                              height: 300,
+                              height: 200,
                               child: ListView.builder(
                                 itemCount: widget.match.away.players.length,
                                 itemBuilder: (context, index) {
                                   final player = widget.match.away.players[index];
                                   final isSelected = _selectedAwayPlayerIndex == index;
                                   return ListTile(
+                                    dense: true,
                                     title: Text(
                                       '${player.playerName} (${player.positionNumber})',
                                       style: TextStyle(
@@ -396,6 +442,17 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
     final actions = _getFilteredActions(widget.match.away.actions);
     final goals = actions.where((action) => action.action == 'goal').length;
     final behinds = actions.where((action) => action.action == 'behind').length;
+    return {
+      'goals': goals,
+      'behinds': behinds,
+      'total': goals * 6 + behinds,
+    };
+  }
+
+  Map<String, int> _calculateQuarterScore(List<MatchAction> actions, int quarter) {
+    final quarterActions = actions.where((action) => action.actionQuarter == quarter).toList();
+    final goals = quarterActions.where((action) => action.action == 'goal').length;
+    final behinds = quarterActions.where((action) => action.action == 'behind').length;
     return {
       'goals': goals,
       'behinds': behinds,

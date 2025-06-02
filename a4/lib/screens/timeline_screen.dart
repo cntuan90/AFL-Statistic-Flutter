@@ -215,21 +215,35 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
     // Sort by time
     actions.sort((a, b) {
-      final timeA = a.time.split(':').map(int.parse).toList();
-      final timeB = b.time.split(':').map(int.parse).toList();
-      
       // Compare quarters first
       if (a.actionQuarter != b.actionQuarter) {
         return a.actionQuarter.compareTo(b.actionQuarter);
       }
       
       // Then compare times
-      for (int i = 0; i < 3; i++) {
-        if (timeA[i] != timeB[i]) {
-          return timeA[i].compareTo(timeB[i]);
-        }
+      final timeA = a.time.split(':').map(int.parse).toList();
+      final timeB = b.time.split(':').map(int.parse).toList();
+      
+      // Handle both MM:SS and HH:MM:SS formats
+      if (timeA.length == 2 && timeB.length == 2) {
+        // Both are MM:SS format
+        if (timeA[0] != timeB[0]) return timeA[0].compareTo(timeB[0]);
+        return timeA[1].compareTo(timeB[1]);
+      } else if (timeA.length == 3 && timeB.length == 3) {
+        // Both are HH:MM:SS format
+        if (timeA[0] != timeB[0]) return timeA[0].compareTo(timeB[0]);
+        if (timeA[1] != timeB[1]) return timeA[1].compareTo(timeB[1]);
+        return timeA[2].compareTo(timeB[2]);
+      } else {
+        // Different formats, convert to seconds for comparison
+        final secondsA = timeA.length == 2 
+            ? timeA[0] * 60 + timeA[1]  // MM:SS to seconds
+            : timeA[0] * 3600 + timeA[1] * 60 + timeA[2];  // HH:MM:SS to seconds
+        final secondsB = timeB.length == 2
+            ? timeB[0] * 60 + timeB[1]  // MM:SS to seconds
+            : timeB[0] * 3600 + timeB[1] * 60 + timeB[2];  // HH:MM:SS to seconds
+        return secondsA.compareTo(secondsB);
       }
-      return 0;
     });
 
     return actions;

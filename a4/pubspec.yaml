@@ -30,6 +30,7 @@ dependencies:
   flutter:
     sdk: flutter
   provider: any
+  share_plus: ^7.2.1
 
   # Add the dependency for the Firebase Core Flutter SDK
   firebase_core:
@@ -42,6 +43,12 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/logo.jpeg"
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

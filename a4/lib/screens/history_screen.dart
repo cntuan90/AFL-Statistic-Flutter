@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'history_tab_screen.dart';
 import 'timeline_screen.dart';
 import 'summary_screen.dart';
+import '../providers/match_provider.dart';
+import '../models/match.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -20,9 +24,7 @@ class HistoryScreen extends StatelessWidget {
           actions: [
             IconButton(
               icon: const Icon(Icons.share),
-              onPressed: () {
-                // TODO: Implement share functionality
-              },
+              onPressed: () => _shareMatchHistory(context),
             ),
           ],
           bottom: const TabBar(
@@ -51,5 +53,45 @@ class HistoryScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _shareMatchHistory(BuildContext context) {
+    final matchProvider = Provider.of<MatchProvider>(context, listen: false);
+    final completedMatches = matchProvider.matches
+        .where((match) => match.status == 'Ended')
+        .toList();
+
+    if (completedMatches.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No completed matches to share'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final shareText = StringBuffer('Match History Summary\n\n');
+
+    for (final match in completedMatches) {
+      final homeGoals = match.home.actions.where((a) => a.action == 'goal').length;
+      final homeBehinds = match.home.actions.where((a) => a.action == 'behind').length;
+      final awayGoals = match.away.actions.where((a) => a.action == 'goal').length;
+      final awayBehinds = match.away.actions.where((a) => a.action == 'behind').length;
+
+      final homeTotal = homeGoals * 6 + homeBehinds;
+      final awayTotal = awayGoals * 6 + awayBehinds;
+
+      shareText.writeln('Match: ${match.home.name} vs ${match.away.name}');
+      shareText.writeln('Date: ${_formatDate(match.date)}');
+      shareText.writeln('Score: $homeGoals.$homeBehinds ($homeTotal) - $awayGoals.$awayBehinds ($awayTotal)');
+      shareText.writeln();
+    }
+
+    Share.share(shareText.toString());
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
   }
 } 

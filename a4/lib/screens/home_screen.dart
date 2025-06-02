@@ -32,18 +32,21 @@ class HomeScreen extends StatelessWidget {
             );
           }
 
-          final matches = matchProvider.matches;
+          // Filter out ended matches
+          final activeMatches = matchProvider.matches
+              .where((match) => match.status != 'Ended')
+              .toList();
 
-          if (matches.isEmpty) {
+          if (activeMatches.isEmpty) {
             return const Center(
-              child: Text('No matches found'),
+              child: Text('No active matches found'),
             );
           }
 
           return ListView.builder(
-            itemCount: matches.length,
+            itemCount: activeMatches.length,
             itemBuilder: (context, index) {
-              final match = matches[index];
+              final match = activeMatches[index];
               return Dismissible(
                 key: Key(match.id),
                 direction: DismissDirection.none, 
@@ -54,8 +57,7 @@ class HomeScreen extends StatelessWidget {
                   child: const Icon(Icons.delete, color: Colors.white),
                 ),
                 child: Card(
-                  margin:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     title: Text('${match.home.name} vs ${match.away.name}'),
                     subtitle: Text(
@@ -75,7 +77,6 @@ class HomeScreen extends StatelessWidget {
                         ),
                       );
                     },
-
                   ),
                 ),
               );

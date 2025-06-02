@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.flutter_tutorial_3">
    <application
-        android:label="tutorial13"
+        android:label="AFL Stats Recording"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

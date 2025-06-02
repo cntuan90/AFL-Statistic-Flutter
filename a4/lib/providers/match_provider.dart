@@ -20,7 +20,6 @@ class MatchProvider with ChangeNotifier {
     print("Setting up Firestore listener...");
     _subscription = _firestore
         .collection('matches')
-        .where('status', isNotEqualTo: 'Ended')
         .snapshots()
         .listen((snapshot) {
       print("Found ${snapshot.docs.length} documents");

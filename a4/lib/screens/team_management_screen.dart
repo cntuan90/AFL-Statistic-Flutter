@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/match.dart';
 import '../models/player.dart';
 import 'edit_player_screen.dart';
+import '../widgets/custom_toast.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   final Match match;
@@ -79,8 +80,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       widget.onMatchUpdated(_match);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading match data: $e')),
+        CustomToast.show(
+          context,
+          'Error loading match data: $e',
+          isError: true,
         );
       }
     }
@@ -141,14 +144,17 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       widget.onMatchUpdated(_match);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${player.playerName} deleted successfully')),
+        CustomToast.show(
+          context,
+          '${player.playerName} deleted successfully',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error deleting player: $e')),
+        CustomToast.show(
+          context,
+          'Error deleting player: $e',
+          isError: true,
         );
       }
     }

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import '../models/match.dart';
 import '../models/player.dart';
+import '../widgets/custom_toast.dart';
 
 class EditPlayerScreen extends StatefulWidget {
   final Match match;
@@ -57,20 +58,49 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
       final playerName = _nameController.text.trim();
       final positionNumber = int.parse(_positionController.text.trim());
 
-      // Check if player name already exists in the selected team
+      // Check if position number already exists in the selected team
       final existingPlayers =
           _isHomeTeam ? widget.match.home.players : widget.match.away.players;
 
       if (widget.isEditMode) {
         // When editing, exclude the current player from the check
         if (existingPlayers.any((p) =>
+            p.positionNumber == positionNumber &&
+            p.positionNumber != widget.player!.positionNumber)) {
+          if (mounted) {
+            CustomToast.show(
+              context,
+              'The position number already exists!',
+              isError: true,
+            );
+          }
+          return;
+        }
+      } else {
+        // When adding new player, check all players in the team
+        if (existingPlayers.any((p) => p.positionNumber == positionNumber)) {
+          if (mounted) {
+            CustomToast.show(
+              context,
+              'The position number already exists!',
+              isError: true,
+            );
+          }
+          return;
+        }
+      }
+
+      // Check if player name already exists in the selected team
+      if (widget.isEditMode) {
+        // When editing, exclude the current player from the check
+        if (existingPlayers.any((p) =>
             p.playerName == playerName &&
             p.playerName != widget.player!.playerName)) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text(
-                      'A player with this name already exists in the team')),
+            CustomToast.show(
+              context,
+              'A player with this name already exists in the team',
+              isError: true,
             );
           }
           return;
@@ -79,10 +109,10 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
         // When adding new player, check all players in the team
         if (existingPlayers.any((p) => p.playerName == playerName)) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text(
-                      'A player with this name already exists in the team')),
+            CustomToast.show(
+              context,
+              'A player with this name already exists in the team',
+              isError: true,
             );
           }
           return;
@@ -131,18 +161,19 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
           .update(updatedMatch.toMap());
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(
-                  '${widget.isEditMode ? 'Updated' : 'Added'} player successfully')),
+        CustomToast.show(
+          context,
+          '${widget.isEditMode ? 'Updated' : 'Added'} player successfully',
         );
         widget.onPlayerUpdated?.call();
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving player: $e')),
+        CustomToast.show(
+          context,
+          'Error saving player: $e',
+          isError: true,
         );
       }
     }

@@ -7,6 +7,7 @@ import 'dart:async';
 import '../models/player.dart';
 import 'team_management_screen.dart';
 import 'stats_comparison_screen.dart';
+import '../widgets/custom_toast.dart';
 
 class RecordActionScreen extends StatefulWidget {
   final Match match;
@@ -25,6 +26,7 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
   late Timer _timer;
   String _elapsedTime = '00:00:00';
   DateTime? _startTime;
+  bool _isQuarterRunning = false;
 
   @override
   void initState() {
@@ -32,6 +34,7 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
     _match = widget.match;
     if (_match.matchStarted && _match.startTime != null) {
       _startTime = _match.startTime;
+      _isQuarterRunning = true;
       _startTimer();
     }
   }
@@ -57,6 +60,16 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
   }
 
   void _startMatch() async {
+    // Validate minimum players requirement
+    if (_match.home.players.length < 2 || _match.away.players.length < 2) {
+      CustomToast.show(
+        context,
+        'Need at least 2 players each team to start!',
+        isError: true,
+      );
+      return;
+    }
+
     final now = DateTime.now();
     final updatedMatch = _match.copyWith(
       startTime: now,
@@ -71,15 +84,26 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
     setState(() {
       _match = updatedMatch;
       _startTime = now;
+      _isQuarterRunning = true;
+      _elapsedTime = '00:00:00';
     });
     _startTimer();
   }
 
   void _endQuarter() async {
+    // Stop the current timer
+    _timer.cancel();
+    setState(() {
+      _isQuarterRunning = false;
+      _elapsedTime = '00:00:00';
+    });
+
     if (_match.currentQuarter < 4) {
+      final now = DateTime.now();
       final updatedMatch = _match.copyWith(
         currentQuarter: _match.currentQuarter + 1,
-        startTime: DateTime.now(),
+        startTime: now,
+        matchStarted: false,
       );
 
       await FirebaseFirestore.instance
@@ -89,7 +113,7 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
 
       setState(() {
         _match = updatedMatch;
-        _startTime = DateTime.now();
+        _startTime = now;
       });
     } else {
       _endMatch();
@@ -133,25 +157,92 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
     }
   }
 
+  void _toggleInjuryStatus() {
+    final selectedPlayer = _getSelectedPlayer();
+    if (selectedPlayer == null) {
+      CustomToast.show(
+        context,
+        'Please select a player first',
+        isError: true,
+      );
+      return;
+    }
+
+    final updatedPlayers = _selectedTeam == 'HOME'
+        ? _match.home.players.map((player) {
+            if (player.positionNumber == selectedPlayer.positionNumber) {
+              return player.copyWith(injuryStatus: !player.injuryStatus);
+            }
+            return player;
+          }).toList()
+        : _match.away.players.map((player) {
+            if (player.positionNumber == selectedPlayer.positionNumber) {
+              return player.copyWith(injuryStatus: !player.injuryStatus);
+            }
+            return player;
+          }).toList();
+
+    final updatedHomeTeam = _selectedTeam == 'HOME'
+        ? Team(
+            name: _match.home.name,
+            actions: _match.home.actions,
+            players: updatedPlayers,
+          )
+        : _match.home;
+
+    final updatedAwayTeam = _selectedTeam == 'AWAY'
+        ? Team(
+            name: _match.away.name,
+            actions: _match.away.actions,
+            players: updatedPlayers,
+          )
+        : _match.away;
+
+    final updatedMatch = _match.copyWith(
+      home: updatedHomeTeam,
+      away: updatedAwayTeam,
+    );
+
+    FirebaseFirestore.instance
+        .collection('matches')
+        .doc(_match.id)
+        .update(updatedMatch.toMap());
+
+    setState(() {
+      _match = updatedMatch;
+    });
+
+    CustomToast.show(
+      context,
+      '${selectedPlayer.playerName} injury status updated to ${!selectedPlayer.injuryStatus}',
+    );
+  }
+
   void _recordAction(String actionType) async {
     if (!_match.matchStarted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please start the match before recording actions')),
+      CustomToast.show(
+        context,
+        'Please start the quarter before recording actions',
+        isError: true,
       );
       return;
     }
 
     final selectedPlayer = _getSelectedPlayer();
     if (selectedPlayer == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a player to record the action')),
+      CustomToast.show(
+        context,
+        'Please select a player to record the action',
+        isError: true,
       );
       return;
     }
 
     if (selectedPlayer.injuryStatus) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${selectedPlayer.playerName} is injured, action cannot be recorded')),
+      CustomToast.show(
+        context,
+        '${selectedPlayer.playerName} is injured, action cannot be recorded',
+        isError: true,
       );
       return;
     }
@@ -162,9 +253,10 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
           _match.lastAction!.action != 'kick' ||
           _match.lastAction!.positionNumber != selectedPlayer.positionNumber ||
           _match.lastAction!.actionTeam != _selectedTeam) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Goal can only be recorded after a Kick with a same player in a same team!')),
+        CustomToast.show(
+          context,
+          'Goal can only be recorded after a Kick \nwith a same player in a same team!',
+          isError: true,
         );
         return;
       }
@@ -173,9 +265,10 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
           !['kick', 'hand'].contains(_match.lastAction!.action) ||
           _match.lastAction!.positionNumber != selectedPlayer.positionNumber ||
           _match.lastAction!.actionTeam != _selectedTeam) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Behind can only be recorded after a Kick or a Handball with a same player in a same team!')),
+        CustomToast.show(
+          context,
+          'Behind can only be recorded after a Kick \nnor a Handball with a same player in a same team!',
+          isError: true,
         );
         return;
       }
@@ -239,9 +332,9 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
       _match = updatedMatch;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text('$actionType action for ${selectedPlayer.playerName} (${selectedPlayer.positionNumber}) recorded successfully!')),
+    CustomToast.show(
+      context,
+      '$actionType action for ${selectedPlayer.playerName} (${selectedPlayer.positionNumber}) recorded successfully!',
     );
   }
 
@@ -258,12 +351,18 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Record Action'),
+        title: const Center(
+          child: Text('Record Action'),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.medical_services),
+            onPressed: _toggleInjuryStatus,
+          ),
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {
@@ -280,12 +379,6 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                   ),
                 ),
               );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.medical_services),
-            onPressed: () {
-              // TODO: Handle injury button
             },
           ),
         ],
@@ -336,33 +429,18 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                     ),
                   ],
                 ),
-                // const SizedBox(height: 8),
-                // Row(
-                //   mainAxisAlignment: MainAxisAlignment.center,
-                //   children: [
-                //     Text(
-                //       _match.currentQuarter <= 3 ? 'Q${_match.currentQuarter}' : 'Final',
-                //       style: Theme.of(context).textTheme.titleLarge,
-                //     ),
-                //     const SizedBox(width: 16),
-                //     Text(
-                //       _elapsedTime,
-                //       style: Theme.of(context).textTheme.titleLarge,
-                //     ),
-                //   ],
-                // ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: _match.matchStarted ? _endQuarter : _startMatch,
+                        onPressed: _isQuarterRunning ? _endQuarter : _startMatch,
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16), // Optional: adjust height
+                          padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
                         child: Center(
                           child: Text(
-                            _match.matchStarted ? 'END QUARTER' : 'START QUARTER',
+                            _isQuarterRunning ? 'END QUARTER' : 'START QUARTER',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -425,7 +503,12 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                         final player = _match.home.players[index];
                         final isSelected = _selectedTeam == 'HOME' && _selectedHomePlayerIndex == index;
                         return ListTile(
-                          title: Text('${player.playerName} (${player.positionNumber})'),
+                          title: Text(
+                            '${player.playerName} (${player.positionNumber})',
+                            style: TextStyle(
+                              color: player.injuryStatus ? Colors.red : null,
+                            ),
+                          ),
                           selected: isSelected,
                           selectedTileColor: Colors.blue.withOpacity(0.1),
                           onTap: () {
@@ -451,7 +534,12 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
                         final player = _match.away.players[index];
                         final isSelected = _selectedTeam == 'AWAY' && _selectedAwayPlayerIndex == index;
                         return ListTile(
-                          title: Text('${player.playerName} (${player.positionNumber})'),
+                          title: Text(
+                            '${player.playerName} (${player.positionNumber})',
+                            style: TextStyle(
+                              color: player.injuryStatus ? Colors.red : null,
+                            ),
+                          ),
                           selected: isSelected,
                           selectedTileColor: Colors.blue.withOpacity(0.1),
                           onTap: () {
@@ -475,34 +563,6 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
             padding: const EdgeInsets.all(8.0),
             child: Column(
               children: [
-                // Row(
-                //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                //   children: [
-                //     Expanded(
-                //       child: ElevatedButton(
-                //         onPressed: _match.matchStarted ? _endQuarter : _startMatch,
-                //         child: Text(_match.matchStarted ? 'END QUARTER' : 'START QUARTER'),
-                //       ),
-                //     ),
-                //     const SizedBox(width: 8),
-                //     Expanded(
-                //       child: ElevatedButton(
-                //         onPressed: () {
-                //           // TODO: Navigate to stats screen
-                //         },
-                //         child: const Text('VIEW STATS'),
-                //       ),
-                //     ),
-                //     const SizedBox(width: 8),
-                //     Expanded(
-                //       child: ElevatedButton(
-                //         onPressed: _endMatch,
-                //         child: const Text('END MATCH'),
-                //       ),
-                //     ),
-                //   ],
-                // ),
-                // const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [

@@ -63,7 +63,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: Text(
                       '${match.status} - ${_formatDate(match.date)}',
                       style: TextStyle(
-                        color: match.status == 'In Progress'
+                        color: match.status == 'Live'
                             ? Colors.green
                             : Colors.grey,
                       ),

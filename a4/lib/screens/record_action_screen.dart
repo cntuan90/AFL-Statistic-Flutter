@@ -74,6 +74,7 @@ class _RecordActionScreenState extends State<RecordActionScreen> {
     final updatedMatch = _match.copyWith(
       startTime: now,
       matchStarted: true,
+      status: 'Live',
     );
 
     await FirebaseFirestore.instance

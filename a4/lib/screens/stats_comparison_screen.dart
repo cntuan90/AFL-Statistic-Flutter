@@ -87,27 +87,11 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
                     _selectedQuarter = newSelection.first;
                   });
                 },
-                // style: ButtonStyle(
-                //   backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                //     if (states.contains(MaterialState.selected)) {
-                //       return Theme.of(context).colorScheme.primary.withOpacity(0.1);
-                //     }
-                //     return Colors.transparent;
-                //   }),
-                //   side: MaterialStateProperty.all(
-                //     BorderSide(color: Theme.of(context).colorScheme.primary),
-                //   ),
-                //   foregroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                //     if (states.contains(MaterialState.selected)) {
-                //       return Theme.of(context).colorScheme.primary;
-                //     }
-                //     return Colors.black;
-                //   }),
-                // ),
               ),
+
               const SizedBox(height: 8),
 
-              // View type switches
+              // View toggles
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -207,102 +191,102 @@ class _StatsComparisonScreenState extends State<StatsComparisonScreen> {
               const SizedBox(height: 8),
 
               // Player selection tables
-              if (!_isWholeTeam) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Card(
-                        child: Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                widget.match.home.name,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Card(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              widget.match.home.name,
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            SizedBox(
-                              height: 320,
-                              child: ListView.builder(
-                                itemCount: widget.match.home.players.length,
-                                itemBuilder: (context, index) {
-                                  final player = widget.match.home.players[index];
-                                  final isSelected = _selectedHomePlayerIndex == index;
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${player.playerName} (${player.positionNumber})',
-                                      style: TextStyle(
-                                        color: player.injuryStatus ? Colors.red : null,
-                                      ),
+                          ),
+                          SizedBox(
+                            height: 320,
+                            child: ListView.builder(
+                              itemCount: widget.match.home.players.length,
+                              itemBuilder: (context, index) {
+                                final player = widget.match.home.players[index];
+                                final isSelected = _selectedHomePlayerIndex == index;
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    '${player.playerName} (${player.positionNumber})',
+                                    style: TextStyle(
+                                      color: player.injuryStatus ? Colors.red : null,
                                     ),
-                                    selected: isSelected,
-                                    selectedTileColor: Colors.blue.withOpacity(0.1),
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedHomePlayerIndex = index;
-                                        if (_selectedAwayPlayerIndex == null) {
-                                          _selectedAwayPlayerIndex = 0;
-                                        }
-                                      });
-                                    },
-                                  );
-                                },
-                              ),
+                                  ),
+                                  selected: isSelected,
+                                  selectedTileColor: Colors.blue.withOpacity(0.1),
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedHomePlayerIndex = index;
+                                      if (_selectedAwayPlayerIndex == null) {
+                                        _selectedAwayPlayerIndex = 0;
+                                      }
+                                      _isWholeTeam = false;
+                                    });
+                                  },
+                                );
+                              },
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Card(
-                        child: Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                widget.match.away.name,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Card(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              widget.match.away.name,
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            SizedBox(
-                              height: 320,
-                              child: ListView.builder(
-                                itemCount: widget.match.away.players.length,
-                                itemBuilder: (context, index) {
-                                  final player = widget.match.away.players[index];
-                                  final isSelected = _selectedAwayPlayerIndex == index;
-                                  return ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${player.playerName} (${player.positionNumber})',
-                                      style: TextStyle(
-                                        color: player.injuryStatus ? Colors.red : null,
-                                      ),
+                          ),
+                          SizedBox(
+                            height: 320,
+                            child: ListView.builder(
+                              itemCount: widget.match.away.players.length,
+                              itemBuilder: (context, index) {
+                                final player = widget.match.away.players[index];
+                                final isSelected = _selectedAwayPlayerIndex == index;
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    '${player.playerName} (${player.positionNumber})',
+                                    style: TextStyle(
+                                      color: player.injuryStatus ? Colors.red : null,
                                     ),
-                                    selected: isSelected,
-                                    selectedTileColor: Colors.blue.withOpacity(0.1),
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedAwayPlayerIndex = index;
-                                        if (_selectedHomePlayerIndex == null) {
-                                          _selectedHomePlayerIndex = 0;
-                                        }
-                                      });
-                                    },
-                                  );
-                                },
-                              ),
+                                  ),
+                                  selected: isSelected,
+                                  selectedTileColor: Colors.blue.withOpacity(0.1),
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedAwayPlayerIndex = index;
+                                      if (_selectedHomePlayerIndex == null) {
+                                        _selectedHomePlayerIndex = 0;
+                                      }
+                                      _isWholeTeam = false;
+                                    });
+                                  },
+                                );
+                              },
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ],
           ),
         ),

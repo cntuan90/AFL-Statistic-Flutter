@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/match.dart';
 import '../models/player.dart';
 import '../providers/match_provider.dart';
+import 'player_image_screen.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
@@ -161,43 +162,56 @@ class _SummaryScreenState extends State<SummaryScreen> {
                             ? _selectedMatch!.home.name
                             : _selectedMatch!.away.name;
 
-                        return ListTile(
-                          dense: true,
-                          title: Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: Text(player.playerName),
+                        return InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => PlayerImageScreen(
+                                  player: player,
+                                  title: player.playerName,
+                                ),
                               ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(teamName),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['goals']}'),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['behinds']}'),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['kicks']}'),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['hands']}'),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['marks']}'),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('${stats['tackles']}'),
-                              ),
-                            ],
+                            );
+                          },
+                          child: ListTile(
+                            dense: true,
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: Text(player.playerName),
+                                ),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(teamName),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['goals']}'),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['behinds']}'),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['kicks']}'),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['hands']}'),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['marks']}'),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${stats['tackles']}'),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },

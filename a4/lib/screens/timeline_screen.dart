@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/match.dart';
+import '../models/player.dart';
 import '../providers/match_provider.dart';
+import 'player_image_screen.dart';
 
 class TimelineScreen extends StatefulWidget {
   const TimelineScreen({super.key});
@@ -150,35 +152,55 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             ? _selectedMatch!.home.name
                             : _selectedMatch!.away.name;
 
-                        return ListTile(
-                          dense: true,
-                          title: Row(
-                            children: [
-                              Expanded(
-                                flex: 1,
-                                child: Text('${index + 1}'),
+                        // Find the player
+                        final player = isHomeTeam
+                            ? _selectedMatch!.home.players
+                                .firstWhere((p) => p.playerName == action.playerName)
+                            : _selectedMatch!.away.players
+                                .firstWhere((p) => p.playerName == action.playerName);
+
+                        return InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => PlayerImageScreen(
+                                  player: player,
+                                  title: player.playerName,
+                                ),
                               ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(action.time),
-                              ),
-                              Expanded(
-                                flex: 1,
-                                child: Text('Q${action.actionQuarter}'),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: Text(action.playerName),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(teamName),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(action.action),
-                              ),
-                            ],
+                            );
+                          },
+                          child: ListTile(
+                            dense: true,
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('${index + 1}'),
+                                ),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(action.time),
+                                ),
+                                Expanded(
+                                  flex: 1,
+                                  child: Text('Q${action.actionQuarter}'),
+                                ),
+                                Expanded(
+                                  flex: 3,
+                                  child: Text(action.playerName),
+                                ),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(teamName),
+                                ),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(action.action),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },

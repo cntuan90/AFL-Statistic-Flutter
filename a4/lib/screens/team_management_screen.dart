@@ -58,12 +58,14 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             playerName: playerData['playerName'] as String,
             positionNumber: playerData['positionNumber'] as int,
             injuryStatus: playerData['injuryStatus'] as bool? ?? false,
+            image: playerData['image'] as String? ?? '',
           )).toList();
 
       final awayPlayers = awayPlayersData.map((playerData) => Player(
             playerName: playerData['playerName'] as String,
             positionNumber: playerData['positionNumber'] as int,
             injuryStatus: playerData['injuryStatus'] as bool? ?? false,
+            image: playerData['image'] as String? ?? '',
           )).toList();
 
       setState(() {

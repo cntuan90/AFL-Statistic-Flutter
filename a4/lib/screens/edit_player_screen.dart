@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import '../models/match.dart';
 import '../models/player.dart';
 import '../widgets/custom_toast.dart';
@@ -30,6 +32,8 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
   bool _isHomeTeam = true;
   final _db = FirebaseFirestore.instance;
   String? _imageBase64;
+  File? _imageFile;
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -179,6 +183,86 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
     }
   }
 
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        setState(() {
+          _imageFile = File(image.path);
+          _imageBase64 = base64Encode(bytes);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          'Error picking image: $e',
+          isError: true,
+        );
+      }
+    }
+  }
+
+  Widget _buildPlayerImage() {
+    if (_imageFile != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          _imageFile!,
+          width: 150,
+          height: 150,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else if (_imageBase64 != null && _imageBase64!.isNotEmpty) {
+      try {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            base64Decode(_imageBase64!),
+            width: 150,
+            height: 150,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              print('Error loading image: $error');
+              return const Center(
+                child: Icon(
+                  Icons.error_outline,
+                  size: 40,
+                  color: Colors.red,
+                ),
+              );
+            },
+          ),
+        );
+      } catch (e) {
+        print('Error decoding base64 image: $e');
+        return const Center(
+          child: Icon(
+            Icons.error_outline,
+            size: 40,
+            color: Colors.red,
+          ),
+        );
+      }
+    } else {
+      return const Center(
+        child: Icon(
+          Icons.add_photo_alternate,
+          size: 40,
+          color: Colors.grey,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -196,46 +280,55 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Player Image (temporarily disabled)
+              // Player Image
               Center(
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey),
-                    borderRadius: BorderRadius.circular(8),
-                    color: Colors.grey[200],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.person,
-                      size: 80,
-                      color: Colors.grey,
+                child: GestureDetector(
+                  onTap: _pickImage,
+                  child: Container(
+                    width: 150,
+                    height: 150,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.grey[200],
                     ),
+                    child: _buildPlayerImage(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  'Tap to select photo',
+                  style: TextStyle(
+                    color: Colors.grey[600],
+                    fontSize: 12,
                   ),
                 ),
               ),
               const SizedBox(height: 24),
               // Team Selection
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment<bool>(
-                    value: true,
-                    label: Text(widget.match.home.name),
-                  ),
-                  ButtonSegment<bool>(
-                    value: false,
-                    label: Text(widget.match.away.name),
-                  ),
-                ],
-                selected: {_isHomeTeam},
-                onSelectionChanged: (Set<bool> newSelection) {
-                  setState(() {
-                    _isHomeTeam = newSelection.first;
-                  });
-                },
-              ),
-              const SizedBox(height: 24),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment<bool>(
+                      value: true,
+                      label: Text(widget.match.home.name),
+                      enabled: widget.isEditMode ? false : true,
+                    ),
+                    ButtonSegment<bool>(
+                      value: false,
+                      label: Text(widget.match.away.name),
+                      enabled: widget.isEditMode ? false : true,
+                    ),
+                  ],
+                  selected: {_isHomeTeam},
+                  onSelectionChanged: (Set<bool> newSelection) {
+                    setState(() {
+                      _isHomeTeam = newSelection.first;
+                    });
+                  },
+                ),
+              if (!widget.isEditMode) const SizedBox(height: 24),
               // Player Name
               TextFormField(
                 controller: _nameController,
@@ -263,7 +356,8 @@ class _EditPlayerScreenState extends State<EditPlayerScreen> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter a position number';
                   }
-                  if (int.tryParse(value.trim()) == null) {
+                  final number = int.tryParse(value);
+                  if (number == null) {
                     return 'Please enter a valid number';
                   }
                   return null;

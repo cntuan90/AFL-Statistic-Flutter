@@ -1,0 +1,67 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.vscode/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The Flutter/Dart tool and build output
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Android related
+*.keystore
+*.jks
+**/android/app/key.properties
+**/android/local.properties
+**/android/GeneratedPluginRegistrant.java
+
+# iOS related
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/DerivedData
+**/ios/Pods
+**/ios/.generated
+**/ios/.last_build_id
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.h
+**/ios/Runner/GeneratedPluginRegistrant.m
+**/ios/Runner/pb.h
+**/ios/Runner/pb.m
+
+# Web related
+.last_build_id
+
+# Coverage related
+coverage/
+
+# Symbols
+app.*.symbols
+
+# Executables
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Mac-specific
+.DS_Store
